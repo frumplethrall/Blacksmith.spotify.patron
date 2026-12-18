@@ -1,8 +1,8 @@
 /*
  * Blacksmith/patrons/patron_spotify/tests/test_p_spotify.c
- * Real-boundary tests for standalone p_spotify.dylib loaded via libblacksmith_host.dylib
+ * Real-boundary tests for standalone spotify.patron loaded via blacksmith.bsmith
  * alongside patron_overlay ("overlay.v1"):
- *   T1: Dynamic .dylib load, capability registration, hidden-at-boot 0-exec guarantee
+ *   T1: Dynamic .patron load, capability registration, hidden-at-boot 0-exec guarantee
  *   T2: Ctrl+Option+M toggle, Spotify .sdef query parse (ms->s duration), 2x Retina BGRA present,
  *       and Ctrl+Option+{Space,Right,Left,-,+} transport hotkeys returning BS_FORGE_CONSUMED
  *   T3: P_OVL_INPUT_HITTEST clicks on Vol+ & Close + outside passthrough + auth_denied reporting
