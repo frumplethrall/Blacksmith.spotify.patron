@@ -1,0 +1,28 @@
+{
+  "schema": "blacksmith.source.v1",
+  "kind": "patron",
+  "id": "spotify",
+  "name": "Spotify Overlay Mini-Player Patron",
+  "description": "Adds an optional in-game Spotify Now Playing and playback-control widget on top of the Overlay Compositor Patron.",
+  "owner": "frumplethrall",
+  "repo": "frumplethrall/Blacksmith.spotify.patron",
+  "homepage": "https://github.com/frumplethrall/Blacksmith.spotify.patron",
+  "version": "0.1.0.1",
+  "abi_gen": 4,
+  "min_sdk_version": "0.4.0.0",
+  "provides": [
+    "feature.music_overlay"
+  ],
+  "requires": [
+    "feature.overlay"
+  ],
+  "assets": [
+    {
+      "role": "patron",
+      "filename": "spotify.patron.zip",
+      "url": "https://github.com/frumplethrall/Blacksmith.spotify.patron/releases/latest/download/spotify.patron.zip",
+      "sha256": "",
+      "bytes": 0
+    }
+  ]
+}
