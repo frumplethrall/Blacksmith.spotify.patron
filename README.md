@@ -2,7 +2,7 @@
 
 The **Spotify Overlay Mini-Player Patron (`spotify.patron`)** adds a sleek, interactive in-game **Now Playing & playback control widget** directly inside your Blacksmith game window — rendered cleanly through `overlay.patron` so you can view tracks, play/pause, or skip songs without alt-tabbing out of fullscreen games.
 
-- **Patron Version:** `0.1.0.1` (Minimum Blacksmith SDK: `0.4.2.0`, `sdk_abi = 1`)
+- **Patron Version:** `0.2.0.0` (Minimum Blacksmith SDK: `0.4.5.0`, `sdk_abi = 1`)
 - **Provides:** `feature.music_overlay`
 - **Requires:** `feature.overlay` ([Blacksmith.overlay.patron](https://github.com/frumplethrall/Blacksmith.overlay.patron))
 - **Category:** Overlay & HUD *(Optional)*
