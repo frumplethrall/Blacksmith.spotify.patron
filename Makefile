@@ -11,7 +11,7 @@ include $(subst $(_BS_SP),\$(_BS_SP),$(BLACKSMITH_SDK))/share/blacksmith-sdk.mk
 
 PATRON_NAME     := spotify
 PATRON_TITLE    := Spotify Overlay Mini-Player Patron
-PATRON_VERSION  := 0.1.0.1
+PATRON_VERSION  := 0.2.0.0
 PATRON_PROVIDES := feature.music_overlay
 PATRON_REQUIRES := feature.overlay
 OVERLAY_PATRON ?= ../overlay.patron/build/overlay.patron
@@ -41,12 +41,13 @@ $(ENTRY_OBJ): $(BS_SDK_ENTRY_C_MK) | $(OBJ)
 		-DBS_PATRON_META_STEM='"$(PATRON_NAME)"' -DBS_PATRON_META_TITLE='"$(PATRON_TITLE)"' \
 		-c "$<" -o $@
 
-$(BUNDLE_BIN): $(OBJS) $(ENTRY_OBJ) $(BS_SDK_HOST_LIB_MK) | $(BUILD)
+$(BUNDLE_BIN): $(OBJS) $(ENTRY_OBJ) $(BS_SDK_HOST_LIB_MK) hotkeys.conf | $(BUILD)
 	$(BS_CC) $(BS_PATRON_LDFLAGS) -o $(OBJ)/$(PATRON_NAME).bin $(OBJS) $(ENTRY_OBJ) "$(BS_SDK_HOST_LIB)"
 	"$(BS_SDK_PACK)" --name "$(PATRON_NAME)" --bin "$(OBJ)/$(PATRON_NAME).bin" --out "$(BUNDLE)" \
 		--title "$(PATRON_TITLE)" --version "$(PATRON_VERSION)" \
 		--min-sdk "$(BS_PATRON_MIN_SDK)" \
-		--provides "$(PATRON_PROVIDES)" --requires "$(PATRON_REQUIRES)"
+		--provides "$(PATRON_PROVIDES)" --requires "$(PATRON_REQUIRES)" \
+		--hotkeys-conf hotkeys.conf
 	@rm -f "$(OBJ)/$(PATRON_NAME).bin"
 
 audit: all
