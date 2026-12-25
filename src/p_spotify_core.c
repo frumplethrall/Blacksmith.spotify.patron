@@ -125,7 +125,6 @@ static void spotify_queue_seek(p_spotify_ctx_t *c, double pos_sec) {
 
 static int spotify_set_visible_impl(p_spotify_ctx_t *c, uint32_t visible);
 static int spotify_set_interactive_impl(p_spotify_ctx_t *c, uint32_t interactive);
-static int spotify_handle_key(p_spotify_ctx_t *c, const bs_input_event_t *ev);
 
 static void spotify_on_overlay_input(void *user_ctx, uint32_t overlay_id,
                                      const p_overlay_input_t *ev) {
@@ -135,9 +134,7 @@ static void spotify_on_overlay_input(void *user_ctx, uint32_t overlay_id,
         ev->input.event_type == BS_INPUT_EVENT_KEYUP) {
         if (ev->input.event_type == BS_INPUT_EVENT_KEYDOWN && ev->input.code == P_SPOTIFY_KC_ESC) {
             (void)spotify_set_interactive_impl(c, 0u);
-            return;
         }
-        (void)spotify_handle_key(c, &ev->input);
         return;
     }
 
