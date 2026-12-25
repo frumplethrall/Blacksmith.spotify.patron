@@ -32,27 +32,19 @@ flowchart LR
 
 ---
 
-## Installing (Players)
+## Installation & Build
 
-- **Recommended (1-Click):** Open [Blacksmith](https://github.com/frumplethrall/Blacksmith) → **03 PATRONS** → install **`overlay.patron`** and **`spotify.patron`**.
-- **Manual:** Download `spotify.patron.zip` from [Releases](https://github.com/frumplethrall/Blacksmith.spotify.patron/releases), unzip `spotify.patron`, and drop it into `~/Library/Application Support/Blacksmith/Patrons/`.
-
----
-
-## Building, Auditing & Testing (Developers)
-
-Built strictly against an installed **[Blacksmith SDK](https://github.com/frumplethrall/Blacksmith.sdk)** (`BLACKSMITH_SDK`, default `~/Library/Application Support/Blacksmith/SDK`):
-
-```sh
-make          # build signed build/spotify.patron (MH_BUNDLE)
-make audit    # verify MH_BUNDLE, 1 export, 0 frameworks, 0 globals, deep codesign
-make test     # run Spotify overlay Patron capability & surface tests
-make release  # stage verified Release Build/Patrons/spotify.patron
-make install  # install into ~/Library/Application Support/Blacksmith/Patrons/
-```
+- **Blacksmith App:** Install `overlay.patron` and `spotify.patron` from the **Patrons** tab in [Blacksmith.app](https://github.com/frumplethrall/Blacksmith). Blacksmith verifies every archive against [`blacksmith-source.json`](blacksmith-source.json) before installing into `~/Library/Application Support/Blacksmith/Patrons/`.
+- **Building from Source:** Requires Apple Silicon macOS and an installed [Blacksmith SDK](https://github.com/frumplethrall/Blacksmith.sdk) (`BLACKSMITH_SDK`, default `~/Library/Application Support/Blacksmith/SDK`):
+  ```sh
+  make          # Build signed spotify.patron (MH_BUNDLE)
+  make audit    # Verify bundle structure, single export, isolation, and codesign
+  make test     # Run Spotify overlay capability and surface tests
+  make install  # Install into ~/Library/Application Support/Blacksmith/Patrons/
+  ```
 
 ---
 
-## Valid Source & Releases
+## Licensing
 
-Ships a verified `blacksmith-source.json` (`kind = "patron"`) stamped with live SHA-256 checksums on every GitHub Release for one-click updates in Blacksmith.
+- **Blacksmith Spotify Overlay Patron (`frumplethrall/Blacksmith.spotify.patron`):** [MIT License](LICENSE). Spotify is a trademark of Spotify AB; this project is independent and unaffiliated.
