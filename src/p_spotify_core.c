@@ -22,16 +22,7 @@
 
 #include <string.h>
 
-#define P_SPOTIFY_KC_CTRL   59u
-#define P_SPOTIFY_KC_OPT    58u
 #define P_SPOTIFY_KC_ESC    53u
-#define P_SPOTIFY_KC_M      46u
-#define P_SPOTIFY_KC_I      34u
-#define P_SPOTIFY_KC_SPACE  49u
-#define P_SPOTIFY_KC_LEFT   123u
-#define P_SPOTIFY_KC_RIGHT  124u
-#define P_SPOTIFY_KC_MINUS  27u
-#define P_SPOTIFY_KC_EQUAL  24u
 #define P_SPOTIFY_POLL_MS   1000u
 
 typedef struct p_spotify_ctx {
@@ -53,7 +44,6 @@ typedef struct p_spotify_ctx {
     uint32_t                      pending_seek;
     double                        pending_seek_sec;
     uint32_t                      hover_act;
-    uint32_t                      mod_mask; /* bit 0 = Ctrl, bit 1 = Option */
 
     p_spotify_exec_fn_t           exec_fn;
     void                         *exec_ctx;
@@ -398,46 +388,37 @@ static int svc_set_exec_fn(void *vctx, p_spotify_exec_fn_t fn, void *exec_ctx) {
     return P_SPOTIFY_OK;
 }
 
-/* ---- Hotkey Dispatch (BS_FORGE_PRIO_OVERLAY) ---- */
+/* ---- Declarative Patron Hotkey Dispatch (BS_FORGE_EVENT_PATRON_HOTKEY) ---- */
 
-static int spotify_handle_key(p_spotify_ctx_t *c, const bs_input_event_t *ev) {
-    uint32_t kc = ev->code;
-    int is_down = (ev->event_type == BS_INPUT_EVENT_KEYDOWN) ? 1 : 0;
-    if (kc == P_SPOTIFY_KC_CTRL || kc == P_SPOTIFY_KC_OPT) {
-        uint32_t bit = (kc == P_SPOTIFY_KC_CTRL) ? 1u : 2u;
-        bs_lock_lock(&c->lock);
-        if (is_down) c->mod_mask |= bit;
-        else         c->mod_mask &= ~bit;
-        bs_lock_unlock(&c->lock);
+static int spotify_handle_patron_hotkey(p_spotify_ctx_t *c,
+                                        const bs_patron_hotkey_event_t *ev) {
+    if (ev->size < (uint32_t)sizeof(*ev) || strcmp(ev->patron_stem, "spotify") != 0) {
         return BS_FORGE_OK;
     }
-    if (!is_down || ev->x != 0) return BS_FORGE_OK;
-
-    bs_lock_lock(&c->lock);
-    uint32_t mods  = c->mod_mask;
-    uint32_t vis   = c->visible;
-    uint32_t inter = c->interactive;
-    bs_lock_unlock(&c->lock);
-    if ((mods & 3u) != 3u) return BS_FORGE_OK;
-
-    if (kc == P_SPOTIFY_KC_M) {
+    if (strcmp(ev->action_id, "toggle_panel") == 0) {
+        bs_lock_lock(&c->lock);
+        uint32_t vis = c->visible;
+        bs_lock_unlock(&c->lock);
         (void)spotify_set_visible_impl(c, vis ? 0u : 1u);
         return BS_FORGE_CONSUMED;
     }
-    if (kc == P_SPOTIFY_KC_I) {
+    if (strcmp(ev->action_id, "toggle_interactive") == 0) {
+        bs_lock_lock(&c->lock);
+        uint32_t inter = c->interactive;
+        bs_lock_unlock(&c->lock);
         (void)spotify_set_interactive_impl(c, inter ? 0u : 1u);
         return BS_FORGE_CONSUMED;
     }
-    static const struct { uint32_t kc; uint32_t cmd; } kHotkeys[5] = {
-        { P_SPOTIFY_KC_SPACE, P_SPOTIFY_CMD_PLAYPAUSE },
-        { P_SPOTIFY_KC_RIGHT, P_SPOTIFY_CMD_NEXT      },
-        { P_SPOTIFY_KC_LEFT,  P_SPOTIFY_CMD_PREV      },
-        { P_SPOTIFY_KC_MINUS, P_SPOTIFY_CMD_VOL_DOWN  },
-        { P_SPOTIFY_KC_EQUAL, P_SPOTIFY_CMD_VOL_UP    },
+    static const struct { const char *action_id; uint32_t cmd; } kActions[5] = {
+        { "play_pause", P_SPOTIFY_CMD_PLAYPAUSE },
+        { "next_track", P_SPOTIFY_CMD_NEXT      },
+        { "prev_track", P_SPOTIFY_CMD_PREV      },
+        { "vol_down",   P_SPOTIFY_CMD_VOL_DOWN  },
+        { "vol_up",     P_SPOTIFY_CMD_VOL_UP    },
     };
     for (uint32_t i = 0u; i < 5u; i++) {
-        if (kc == kHotkeys[i].kc) {
-            spotify_queue_cmd(c, kHotkeys[i].cmd);
+        if (strcmp(ev->action_id, kActions[i].action_id) == 0) {
+            spotify_queue_cmd(c, kActions[i].cmd);
             return BS_FORGE_CONSUMED;
         }
     }
@@ -447,12 +428,9 @@ static int spotify_handle_key(p_spotify_ctx_t *c, const bs_input_event_t *ev) {
 static int spotify_subsys_on_event(void *vctx, uint32_t kind, const void *body, uint32_t len) {
     p_spotify_ctx_t *c = (p_spotify_ctx_t *)vctx;
     if (!c || !body) return BS_FORGE_OK;
-    if (kind == BS_FORGE_EVENT_INPUT && len >= (uint32_t)sizeof(bs_input_event_t)) {
-        const bs_input_event_t *ie = (const bs_input_event_t *)body;
-        if (ie->event_type == BS_INPUT_EVENT_KEYDOWN || ie->event_type == BS_INPUT_EVENT_KEYUP) {
-            return spotify_handle_key(c, ie);
-        }
-        return BS_FORGE_OK;
+    if (kind == BS_FORGE_EVENT_PATRON_HOTKEY &&
+        len >= (uint32_t)sizeof(bs_patron_hotkey_event_t)) {
+        return spotify_handle_patron_hotkey(c, (const bs_patron_hotkey_event_t *)body);
     }
     if (kind == BS_FORGE_EVENT_WINDOW && len >= (uint32_t)sizeof(bs_window_event_t)) {
         const bs_window_event_t *we = (const bs_window_event_t *)body;
