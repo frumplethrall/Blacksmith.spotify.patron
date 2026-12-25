@@ -2,6 +2,8 @@
 
 [![Latest Release](https://img.shields.io/github/v/release/frumplethrall/Blacksmith.spotify.patron?display_name=tag&label=Release)](https://github.com/frumplethrall/Blacksmith.spotify.patron/releases/latest)
 
+This is literally just a Patron Demo to show what the Overlay layer can do.
+
 **Blacksmith Spotify Overlay Patron (`spotify.patron`)** renders an interactive in-game Now Playing and playback-control widget for the macOS Spotify desktop client on top of [Blacksmith's Overlay Compositor Patron](https://github.com/frumplethrall/Blacksmith.overlay.patron)—remaining accessible across both windowed games and native macOS Full Screen Spaces.
 
 Built strictly against the [Blacksmith SDK](https://github.com/frumplethrall/Blacksmith.sdk) with zero source coupling to `overlay.patron`, `spotify.patron` also serves as a reference Patron demonstrating dynamic peer-service discovery, hit-test click arbitration, and Blacksmith's declarative Patron hotkey bindings.
