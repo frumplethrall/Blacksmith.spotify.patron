@@ -1,29 +1,34 @@
 # Blacksmith Spotify Overlay Patron (`frumplethrall/Blacksmith.spotify.patron`)
 
-The **Spotify Overlay Mini-Player Patron (`spotify.patron`)** adds a sleek, interactive in-game **Now Playing & playback control widget** directly inside your Blacksmith game window — rendered cleanly through `overlay.patron` so you can view tracks, play/pause, or skip songs without alt-tabbing out of fullscreen games.
+[![Latest Release](https://img.shields.io/github/v/release/frumplethrall/Blacksmith.spotify.patron?display_name=tag&label=Release)](https://github.com/frumplethrall/Blacksmith.spotify.patron/releases/latest)
 
-- **Patron Version:** `0.2.0.0` (Minimum Blacksmith SDK: `0.4.5.0`, `sdk_abi = 1`)
-- **Provides:** `feature.music_overlay`
+**Blacksmith Spotify Overlay Patron (`spotify.patron`)** renders an interactive in-game Now Playing and playback-control widget for the macOS Spotify desktop client on top of [Blacksmith's Overlay Compositor Patron](https://github.com/frumplethrall/Blacksmith.overlay.patron)—remaining accessible across both windowed games and native macOS Full Screen Spaces.
+
+Built strictly against the [Blacksmith SDK](https://github.com/frumplethrall/Blacksmith.sdk) with zero source coupling to `overlay.patron`, `spotify.patron` also serves as a reference Patron demonstrating dynamic peer-service discovery, hit-test click arbitration, and Blacksmith's declarative Patron hotkey bindings.
+
+- **Capabilities Provided:** `feature.music_overlay`
 - **Requires:** `feature.overlay` ([Blacksmith.overlay.patron](https://github.com/frumplethrall/Blacksmith.overlay.patron))
-- **Category:** Overlay & HUD *(Optional)*
+- **License:** [MIT License](LICENSE)
 
 ---
 
-## How `spotify.patron` Works
+## How It Works
 
 ```mermaid
 flowchart LR
-    SPOT["macOS Spotify App\n(Track Metadata & Playback Controls)"]
-    PAT["spotify.patron (MH_BUNDLE)\nfeature.music_overlay · BGRA8 Widget Renderer"]
-    OVL["overlay.patron (overlay.v1)\nHit-Test Rects · Click Arbitration · Z-Order"]
-    WIN["Blacksmith Game Window\n(Visible in Windowed & Full Screen Spaces)"]
+    Spot["macOS Spotify Desktop Client\n(Track Metadata & Playback Control)"]
+    Pat["spotify.patron (MH_BUNDLE)\nWidget Renderer & Declarative Hotkeys"]
+    Ovl["overlay.patron (feature.overlay)\nHit-Test Arbitration & Z-Ordering"]
+    Win["Blacksmith Game Window\n(Windowed & Full Screen Spaces)"]
 
-    SPOT <--> PAT
-    PAT -->|"CPU BGRA8 Surface + Hit Rects"| OVL
-    OVL --> WIN
+    Spot <--> Pat
+    Pat -->|"Overlay Surface & Hit Rects"| Ovl
+    Ovl --> Win
 ```
 
-- **Zero Cross-Repo Source Coupling:** Discovers `overlay.patron` dynamically at runtime via Forge's `"overlay.v1"` service contract (`bs_abi_patron_services.h`) and uses `P_OVL_INPUT_HITTEST` so only clicks on the mini-player buttons are consumed while the rest of the screen stays responsive to the game.
+- **Dynamic Peer Discovery:** Locates `overlay.patron` through Forge's service registry at runtime rather than linking against it, keeping overlay consumers decoupled from the compositor implementation.
+- **Selective Input Capture:** Registers widget control bounds under hit-test arbitration so only clicks on playback buttons are consumed while pointer input elsewhere passes directly to the game.
+- **Declarative Hotkeys:** Declares toggle and playback shortcuts in its Patron manifest so bindings remain configurable centrally from `Blacksmith.app`.
 
 ---
 
