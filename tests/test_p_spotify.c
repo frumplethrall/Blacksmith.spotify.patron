@@ -12,7 +12,9 @@
  */
 #include "p_spotify_contract.h"
 #include "bs_abi_patron_services.h"
+#include "bs_forge.h"
 #include "bs_shopkeep_host.h"
+#include "bs_shopkeep_patron_manifest.h"
 #include "bs_bellows_futex.h"
 #include "bs_bellows_lock.h"
 #include "bs_bellows_mem_ops.h"
@@ -130,6 +132,16 @@ static int send_key(bs_host_t *h, uint32_t type, uint32_t kc) {
     return bs_host_inject_input(h, &ev);
 }
 
+static int send_patron_hotkey(bs_host_t *h, const char *stem, const char *action_id) {
+    bs_patron_hotkey_event_t ev;
+    (void)bs_mem_zero(NULL, &ev, sizeof(ev));
+    ev.size = (uint32_t)sizeof(ev);
+    (void)snprintf(ev.patron_stem, sizeof(ev.patron_stem), "%s", stem);
+    (void)snprintf(ev.action_id, sizeof(ev.action_id), "%s", action_id);
+    return bs_forge_dispatch_event(bs_host_get_forge(h), BS_FORGE_EVENT_PATRON_HOTKEY,
+                                   &ev, (uint32_t)sizeof(ev));
+}
+
 static int send_click(bs_host_t *h, int32_t x, int32_t y) {
     bs_input_event_t down = { BS_INPUT_EVENT_MOUSEDOWN, 0u, x, y };
     bs_input_event_t up   = { BS_INPUT_EVENT_MOUSEUP,   0u, x, y };
@@ -213,18 +225,31 @@ static int run_end_to_end(const char *dylib_path, const char *ovl_dylib_path) {
         bs_host_destroy(h);
         return 1;
     }
-    printf("[PASS] T1_DYLIB_LOAD_AND_HIDDEN_IDLE\n");
+    bs_patron_hotkey_spec_t hks;
+    if (bs_shopkeep_patron_inspect_hotkeys(dylib_path, &hks) != BS_PATRON_MANIFEST_OK ||
+        hks.count != 7u || strcmp(hks.items[0].action_id, "toggle_panel") != 0 ||
+        hks.items[0].default_bind.keycode != 0x2Eu ||
+        strcmp(hks.items[6].action_id, "vol_up") != 0 ||
+        hks.items[6].default_bind.keycode != 0x18u) {
+        fprintf(stderr, "[FAIL] T1: static Patron hotkey manifest check failed (count=%u)\n", hks.count);
+        bs_host_destroy(h);
+        return 1;
+    }
+    printf("[PASS] T1_DYLIB_LOAD_HIDDEN_IDLE_AND_MANIFEST_HOTKEYS (7 declared)\n");
 
-    /* T2: Ctrl+Option+M toggles visible & consumes key; normal key passes through */
+    /* T2: Declarative BS_FORGE_EVENT_PATRON_HOTKEY toggles visible & ignores foreign stems */
     if (send_key(h, BS_INPUT_EVENT_KEYDOWN, 46u) != BS_FORGE_OK) { bs_host_destroy(h); return 1; }
     (void)send_key(h, BS_INPUT_EVENT_KEYUP, 46u);
-    (void)send_key(h, BS_INPUT_EVENT_KEYDOWN, 59u);
-    (void)send_key(h, BS_INPUT_EVENT_KEYDOWN, 58u);
-    int rc_toggle = send_key(h, BS_INPUT_EVENT_KEYDOWN, 46u);
-    (void)send_key(h, BS_INPUT_EVENT_KEYUP, 46u);
+    if (send_patron_hotkey(h, "other_patron", "toggle_panel") != BS_FORGE_OK ||
+        spot->is_visible(spot->ctx) != 0u) {
+        fprintf(stderr, "[FAIL] T2: foreign patron_stem hotkey must be ignored\n");
+        bs_host_destroy(h);
+        return 1;
+    }
+    int rc_toggle = send_patron_hotkey(h, "spotify", "toggle_panel");
     if (rc_toggle != BS_FORGE_CONSUMED || spot->is_visible(spot->ctx) != 1u ||
         !wait_for_bus(&bus, 1u, 0u)) {
-        fprintf(stderr, "[FAIL] T2: Ctrl+Option+M toggle failed\n");
+        fprintf(stderr, "[FAIL] T2: spotify.toggle_panel hotkey failed\n");
         bs_host_destroy(h);
         return 1;
     }
@@ -240,19 +265,18 @@ static int run_end_to_end(const char *dylib_path, const char *ovl_dylib_path) {
         return 1;
     }
     /* Exercise all 5 command hotkeys so T5 compiles every command script */
-    static const uint32_t kCmdKeys[5] = { 49u, 124u, 123u, 27u, 24u };
+    static const char *const kCmdActions[5] = {
+        "play_pause", "next_track", "prev_track", "vol_down", "vol_up"
+    };
     for (uint32_t i = 0u; i < 5u; i++) {
         uint32_t q_before = bus.query_calls;
-        if (send_key(h, BS_INPUT_EVENT_KEYDOWN, kCmdKeys[i]) != BS_FORGE_CONSUMED ||
+        if (send_patron_hotkey(h, "spotify", kCmdActions[i]) != BS_FORGE_CONSUMED ||
             !wait_for_bus(&bus, q_before + 1u, i + 1u)) {
-            fprintf(stderr, "[FAIL] T2: transport hotkey %u failed\n", kCmdKeys[i]);
+            fprintf(stderr, "[FAIL] T2: transport hotkey '%s' failed\n", kCmdActions[i]);
             bs_host_destroy(h);
             return 1;
         }
-        (void)send_key(h, BS_INPUT_EVENT_KEYUP, kCmdKeys[i]);
     }
-    (void)send_key(h, BS_INPUT_EVENT_KEYUP, 58u);
-    (void)send_key(h, BS_INPUT_EVENT_KEYUP, 59u);
     printf("[PASS] T2_HOTKEYS_PARSE_AND_RETINA_PRESENT (frames=%llu track='%s' dur=%.0fs)\n",
            (unsigned long long)ost.frames_presented, snap.track, snap.duration_sec);
 
@@ -286,16 +310,11 @@ static int run_end_to_end(const char *dylib_path, const char *ovl_dylib_path) {
     if (!wait_for_bus(&bus, prev_q + 1u, 6u)) { bs_host_destroy(h); return 1; }
     printf("[PASS] T3_HITTEST_VOL_PASSTHROUGH_AND_AUTH_DENIED\n");
 
-    /* T4: Ctrl+Option+I enters interactive modal mode, progress bar click seeks, outside/Esc exits */
-    (void)send_key(h, BS_INPUT_EVENT_KEYDOWN, 59u);
-    (void)send_key(h, BS_INPUT_EVENT_KEYDOWN, 58u);
-    int rc_i = send_key(h, BS_INPUT_EVENT_KEYDOWN, 34u); /* I */
-    (void)send_key(h, BS_INPUT_EVENT_KEYUP, 34u);
-    (void)send_key(h, BS_INPUT_EVENT_KEYUP, 58u);
-    (void)send_key(h, BS_INPUT_EVENT_KEYUP, 59u);
+    /* T4: toggle_interactive enters modal mode, progress bar click seeks, outside/Esc exits */
+    int rc_i = send_patron_hotkey(h, "spotify", "toggle_interactive");
     (void)spot->get_snapshot(spot->ctx, &snap);
     if (rc_i != BS_FORGE_CONSUMED || !snap.interactive) {
-        fprintf(stderr, "[FAIL] T4: Ctrl+Option+I failed to enter interactive modal mode\n");
+        fprintf(stderr, "[FAIL] T4: spotify.toggle_interactive failed to enter modal mode\n");
         bs_host_destroy(h);
         return 1;
     }
